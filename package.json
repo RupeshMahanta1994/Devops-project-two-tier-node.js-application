@@ -1,0 +1,13 @@
+{
+  "name": "two-tier-node-crud",
+  "version": "1.0.0",
+  "description": "Simple CRUD API with Node.js and PostgreSQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.0"
+  }
+}
