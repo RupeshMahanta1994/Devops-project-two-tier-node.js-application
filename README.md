@@ -6,7 +6,7 @@
 docker compose up --build -d
 ```
 
-The API listens on http://localhost:3000. Stop it with `docker compose down`
+The web UI and API are at http://localhost:3000. Stop it with `docker compose down`
 (add `-v` to also delete the database data).
 
 To change the defaults, create a `.env` file with any of `APP_PORT`,

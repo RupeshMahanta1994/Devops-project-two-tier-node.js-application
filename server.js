@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const { Pool } = require('pg');
 
@@ -7,6 +8,7 @@ pool.on('error', (err) => console.error('Idle database connection error:', err.m
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', async (req, res) => {
   await pool.query('SELECT 1');

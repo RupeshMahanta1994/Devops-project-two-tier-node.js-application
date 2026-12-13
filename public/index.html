@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; flex-wrap: wrap; gap: .5rem; }
+    input { flex: 1; min-width: 160px; padding: .5rem; }
+    button { padding: .5rem .9rem; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; }
+    td:last-child { text-align: right; white-space: nowrap; }
+    #message { color: #b00020; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>Users</h1>
+
+  <form id="form">
+    <input id="name" placeholder="Name" required>
+    <input id="email" type="email" placeholder="Email" required>
+    <button id="submit">Add</button>
+    <button id="cancel" type="button" hidden>Cancel</button>
+  </form>
+  <p id="message" role="alert"></p>
+
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>Email</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let editingId = null;
+
+    async function api(path, method = 'GET', body) {
+      const res = await fetch(path, {
+        method,
+        headers: body && { 'Content-Type': 'application/json' },
+        body: body && JSON.stringify(body),
+      });
+      const data = res.status === 204 ? null : await res.json();
+      if (!res.ok) throw new Error(data.error);
+      return data;
+    }
+
+    async function run(action) {
+      $('message').textContent = '';
+      try {
+        await action();
+      } catch (err) {
+        $('message').textContent = err.message;
+      }
+    }
+
+    function resetForm() {
+      editingId = null;
+      $('form').reset();
+      $('submit').textContent = 'Add';
+      $('cancel').hidden = true;
+    }
+
+    function button(label, onClick) {
+      const el = document.createElement('button');
+      el.textContent = label;
+      el.onclick = onClick;
+      return el;
+    }
+
+    async function load() {
+      const users = await api('/users');
+      $('rows').replaceChildren(...users.map((user) => {
+        const tr = document.createElement('tr');
+        // textContent keeps stored values from being interpreted as HTML
+        for (const value of [user.id, user.name, user.email]) {
+          tr.insertCell().textContent = value;
+        }
+        tr.insertCell().append(
+          button('Edit', () => {
+            editingId = user.id;
+            $('name').value = user.name;
+            $('email').value = user.email;
+            $('submit').textContent = 'Save';
+            $('cancel').hidden = false;
+            $('name').focus();
+          }),
+          ' ',
+          button('Delete', () => run(async () => {
+            if (!confirm(`Delete ${user.name}?`)) return;
+            await api(`/users/${user.id}`, 'DELETE');
+            if (editingId === user.id) resetForm();
+            await load();
+          }))
+        );
+        return tr;
+      }));
+    }
+
+    $('form').onsubmit = (event) => {
+      event.preventDefault();
+      run(async () => {
+        const body = { name: $('name').value.trim(), email: $('email').value.trim() };
+        await api(editingId ? `/users/${editingId}` : '/users', editingId ? 'PUT' : 'POST', body);
+        resetForm();
+        await load();
+      });
+    };
+    $('cancel').onclick = resetForm;
+    run(load);
+  </script>
+</body>
+</html>
