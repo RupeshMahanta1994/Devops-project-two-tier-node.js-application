@@ -1,6 +1,7 @@
 services:
   app:
     build: .
+    image: node-crud-app:latest
     ports:
       - "${APP_PORT:-3000}:3000"
     environment:
